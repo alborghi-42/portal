@@ -2,7 +2,7 @@
 # live within ~10 minutes without a deploy. Status, mark and dates come from the 42 API;
 # this file only adds what the intra does not know.
 #
-# A project's key is its URL: 42.bombatomica64.dev/<key>. With a `port`, the portal
+# A project's key is its URL: 42.dreames.org/<key>. With a `port`, the portal
 # proxies /<key> to lorenzo-dev (100.107.70.55):<port>; the app must serve under the
 # /<key> base path. Ports are a fixed block from 4201.
 
@@ -20,8 +20,206 @@ projects:
   hypertube:
     title: Hypertube
     description: >-
-      Streaming web app: search public torrents, stream the video while it downloads,
-      with subtitles, OAuth login and comments.
-    stack: [Go, Angular, PostgreSQL]
+      Streaming web app: search public torrents, stream the video while it downloads
+      with FFmpeg transcoding, subtitles, 42/GitHub OAuth login, comments and 30-day retention.
+    stack: [Go, Angular SSR, PostgreSQL, FFmpeg]
     repo: https://github.com/alborghi-42/hypertube
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/hypertube.svg
     port: 4201
+
+  dslr:
+    title: DSLR
+    description: >-
+      Data science and machine learning from scratch in Python: hand-written descriptive
+      statistics (including Var, Range, IQR, Skew, Kurt), data visualizations and a
+      one-vs-all logistic regression classifier reaching 99% accuracy on standardized features.
+    stack: [Python, NumPy, Matplotlib, uv]
+    repo: https://github.com/Bombatomica64/dslr
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/dslr.svg
+
+  ft_transcendence:
+    title: ft_transcendence
+    description: >-
+      Collaborative web application with a microservice backend, real-time chat,
+      2FA authentication, user profiles and local game routing.
+    stack: [TypeScript, Fastify, PostgreSQL, Tailwind]
+    repo: https://github.com/Fre0077/Transcendence
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/ft_transcendence.svg
+
+  webserv:
+    title: webserv
+    description: >-
+      HTTP/1.1 server written in C++98 using non-blocking I/O (poll), supporting
+      GET/POST/DELETE, NGINX-style virtual server configuration, file uploads and CGI execution.
+    stack: [C++98, POSIX, HTTP/1.1]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/webserv.svg
+
+  inception:
+    title: Inception
+    description: >-
+      Multi-container Docker infrastructure built from scratch: NGINX with TLS 1.3,
+      WordPress with PHP-FPM, and MariaDB connected over an isolated Docker network
+      with persistent volumes.
+    stack: [Docker, Docker Compose, NGINX, MariaDB]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/inception.svg
+
+  cub3d:
+    title: cub3D
+    description: >-
+      Wolfenstein 3D-inspired raycasting engine written in C with MiniLibX, featuring
+      DDA raycasting, directional wall textures, smooth movement and collision detection.
+    stack: [C, MiniLibX, Raycasting]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cub3d.svg
+
+  minishell:
+    title: minishell
+    description: >-
+      Interactive Unix shell implemented in C with a custom lexer, parser, pipes,
+      redirections, heredocs, environment expansion, signal handling and core builtins.
+    stack: [C, POSIX, Unix]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/minishell.svg
+
+  philosophers:
+    title: Philosophers
+    description: >-
+      Multithreaded solution to the Dining Philosophers problem in C using POSIX threads
+      and mutexes, engineered to avoid deadlocks and data races with precise millisecond timing.
+    stack: [C, pthreads, Concurrency]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/philosophers.svg
+
+  push_swap:
+    title: push_swap
+    description: >-
+      Stack-sorting optimizer in C that sorts arbitrary integer sequences using two stacks
+      and a restricted instruction set, minimizing total operations via cost-based selection.
+    stack: [C, Algorithms, Data Structures]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/push_swap.svg
+
+  so_long:
+    title: so_long
+    description: >-
+      2D top-down tile game in C using MiniLibX with sprite rendering, map parsing,
+      flood-fill solvability validation, collectibles and step tracking.
+    stack: [C, MiniLibX, 2D Graphics]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/so_long.svg
+
+  minitalk:
+    title: minitalk
+    description: >-
+      Client-server inter-process communication in C transmitting arbitrary UTF-8 strings
+      bit-by-bit using only UNIX signals (SIGUSR1 and SIGUSR2) with acknowledgment handshakes.
+    stack: [C, UNIX Signals, IPC]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/minitalk.svg
+
+  netpractice:
+    title: NetPractice
+    description: >-
+      Practical TCP/IP networking exercises covering IPv4 subnetting, CIDR masks,
+      interface configuration, default gateways and static routing across 10 topologies.
+    stack: [TCP/IP, Networking, Routing]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/netpractice.svg
+
+  born2beroot:
+    title: Born2beroot
+    description: >-
+      Hardened Debian virtual server configured from scratch with encrypted LVM partitions,
+      UFW firewall, strict sudo and password policies, AppArmor and cron telemetry.
+    stack: [Linux, Debian, LVM, UFW]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/born2beroot.svg
+
+  ft_printf:
+    title: ft_printf
+    description: >-
+      Reimplementation of libc printf in C using variadic arguments, supporting character,
+      string, pointer, decimal, unsigned and hexadecimal format specifiers.
+    stack: [C, Variadic Functions]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/ft_printf.svg
+
+  get_next_line:
+    title: get_next_line
+    description: >-
+      Buffered line-by-line file descriptor reader in C supporting arbitrary line lengths,
+      configurable buffer sizes and multiple simultaneous file descriptors without leaks.
+    stack: [C, File I/O]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/get_next_line.svg
+
+  libft:
+    title: libft
+    description: >-
+      Personal C utility library reimplementing 40+ standard libc, memory, string and
+      linked-list functions, reused as the foundation across the 42 Cursus.
+    stack: [C, Makefile]
+    repo: https://github.com/X2Borgo/libft
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/libft.svg
+
+  cpp-module-00:
+    title: CPP Module 00
+    description: >-
+      Introduction to C++98: namespaces, classes, member functions, stdio streams,
+      initialization lists and const correctness.
+    stack: [C++98, OOP]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cpp-module-00.svg
+
+  cpp-module-01:
+    title: CPP Module 01
+    description: >-
+      Memory allocation, pointers to members, references and switch statements in C++98.
+    stack: [C++98, Memory]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cpp-module-01.svg
+
+  cpp-module-02:
+    title: CPP Module 02
+    description: >-
+      Ad-hoc polymorphism, operator overloading, Orthodox Canonical Form and fixed-point arithmetic.
+    stack: [C++98, OOP]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cpp-module-02.svg
+
+  cpp-module-03:
+    title: CPP Module 03
+    description: >-
+      Class inheritance hierarchies and virtual inheritance (diamond problem) in C++98.
+    stack: [C++98, OOP]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cpp-module-03.svg
+
+  cpp-module-04:
+    title: CPP Module 04
+    description: >-
+      Subtype polymorphism, abstract classes, interfaces and deep-copy semantics in C++98.
+    stack: [C++98, OOP]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cpp-module-04.svg
+
+  cpp-module-05:
+    title: CPP Module 05
+    description: >-
+      Exception handling, custom exception hierarchies and try/catch control flow in C++98.
+    stack: [C++98, Exceptions]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cpp-module-05.svg
+
+  cpp-module-06:
+    title: CPP Module 06
+    description: >-
+      Type conversion and C++ cast operators: static_cast, reinterpret_cast and dynamic_cast.
+    stack: [C++98, Type Casts]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cpp-module-06.svg
+
+  cpp-module-07:
+    title: CPP Module 07
+    description: >-
+      Generic programming in C++98 with function templates and class templates.
+    stack: [C++98, Templates]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cpp-module-07.svg
+
+  cpp-module-08:
+    title: CPP Module 08
+    description: >-
+      Templated STL containers, iterators and algorithms in C++98.
+    stack: [C++98, STL]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cpp-module-08.svg
+
+  cpp-module-09:
+    title: CPP Module 09
+    description: >-
+      Applied STL problem solving: Bitcoin exchange lookup, Reverse Polish Notation calculator
+      and Ford-Johnson merge-insertion sort (PmergeMe).
+    stack: [C++98, STL, Algorithms]
+    screenshot: https://raw.githubusercontent.com/alborghi-42/portal/main/previews/cpp-module-09.svg
