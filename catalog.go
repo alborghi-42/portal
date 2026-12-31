@@ -1,7 +1,9 @@
 package main
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -75,79 +77,111 @@ type Catalog struct {
 	projectsURL string
 	appHost     string
 
+	configEvery, intraEvery, retryEvery time.Duration
+
 	mu    sync.RWMutex
 	cfg   Config
 	users []ProjectUser
 }
 
 func NewCatalog(intra *Intra, projectsURL, appHost string, fallback []byte) (*Catalog, error) {
-	c := &Catalog{intra: intra, projectsURL: projectsURL, appHost: appHost}
-	if err := yaml.Unmarshal(fallback, &c.cfg); err != nil {
+	cfg, err := parseConfig(fallback)
+	if err != nil {
 		return nil, fmt.Errorf("embedded projects.yaml: %w", err)
 	}
-	return c, nil
+	return &Catalog{intra: intra, projectsURL: projectsURL, appHost: appHost,
+		configEvery: 10 * time.Minute, intraEvery: 30 * time.Minute, retryEvery: time.Minute,
+		cfg: cfg}, nil
 }
 
-// Run refreshes the YAML every 10 minutes and the intra every 30, until ctx ends.
+// parseConfig rejects a projects.yaml that parses but would empty or break the site.
+func parseConfig(b []byte) (Config, error) {
+	var cfg Config
+	if err := yaml.Unmarshal(b, &cfg); err != nil {
+		return Config{}, err
+	}
+	if cfg.Login == "" || cfg.Cursus == 0 || len(cfg.Projects) == 0 {
+		return Config{}, errors.New("login, cursus and projects are required")
+	}
+	for key, x := range cfg.Projects {
+		if x.Port < 0 || x.Port > 65535 {
+			return Config{}, fmt.Errorf("%s: invalid port %d", key, x.Port)
+		}
+	}
+	return cfg, nil
+}
+
+// Run refreshes the YAML every 10 minutes and the intra every 30, until ctx ends. A
+// failed refresh is tried again after a minute.
 func (c *Catalog) Run(ctx context.Context) {
-	c.refreshConfig(ctx)
-	c.refreshIntra(ctx)
-	cfgTick := time.NewTicker(10 * time.Minute)
-	intraTick := time.NewTicker(30 * time.Minute)
-	defer cfgTick.Stop()
-	defer intraTick.Stop()
+	next := func(what string, err error, every time.Duration) time.Duration {
+		if err != nil {
+			log.Printf("%s: keeping previous copy: %v", what, err)
+			return min(c.retryEvery, every)
+		}
+		return every
+	}
+	config := func() time.Duration { return next("projects.yaml", c.refreshConfig(ctx), c.configEvery) }
+	intra := func() time.Duration { return next("intra", c.refreshIntra(ctx), c.intraEvery) }
+
+	configTimer := time.NewTimer(config())
+	defer configTimer.Stop()
+	intraTimer := time.NewTimer(intra())
+	defer intraTimer.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-cfgTick.C:
-			c.refreshConfig(ctx)
-		case <-intraTick.C:
-			c.refreshIntra(ctx)
+		case <-configTimer.C:
+			configTimer.Reset(config())
+		case <-intraTimer.C:
+			intraTimer.Reset(intra())
 		}
 	}
 }
 
-func (c *Catalog) refreshConfig(ctx context.Context) {
+const maxConfigSize = 1 << 20
+
+func (c *Catalog) refreshConfig(ctx context.Context) error {
 	if c.projectsURL == "" {
-		return
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.projectsURL, nil)
 	if err != nil {
-		log.Printf("projects.yaml: %v", err)
-		return
+		return err
 	}
 	req.Header.Set("User-Agent", userAgent)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		log.Printf("projects.yaml: %v", err)
-		return
+		return err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("projects.yaml: %s", resp.Status)
-		return
+		return errors.New(resp.Status)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	// One byte more than allowed, to tell a file cut at the limit from one that fits.
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxConfigSize+1))
 	if err != nil {
-		log.Printf("projects.yaml: %v", err)
-		return
+		return err
 	}
-	var cfg Config
-	if err := yaml.Unmarshal(body, &cfg); err != nil {
-		log.Printf("projects.yaml: keeping previous copy: %v", err)
-		return
+	if len(body) > maxConfigSize {
+		return fmt.Errorf("larger than %d bytes", maxConfigSize)
+	}
+	cfg, err := parseConfig(body)
+	if err != nil {
+		return err
 	}
 	c.mu.Lock()
 	c.cfg = cfg
 	c.mu.Unlock()
+	return nil
 }
 
-func (c *Catalog) refreshIntra(ctx context.Context) {
+func (c *Catalog) refreshIntra(ctx context.Context) error {
 	if c.intra == nil {
-		return
+		return nil
 	}
 	c.mu.RLock()
 	login := c.cfg.Login
@@ -156,17 +190,24 @@ func (c *Catalog) refreshIntra(ctx context.Context) {
 	defer cancel()
 	users, err := c.intra.ProjectsUsers(ctx, login)
 	if err != nil {
-		log.Printf("intra: keeping previous copy: %v", err)
-		return
+		return err
 	}
 	c.mu.Lock()
 	c.users = users
 	c.mu.Unlock()
 	log.Printf("intra: %d projects_users for %s", len(users), login)
+	return nil
 }
 
-// Projects returns the merged list: in progress first, then most recently marked.
+// Projects returns the merged list with the running apps marked Live.
 func (c *Catalog) Projects() []Project {
+	out := c.merged()
+	c.probe(out)
+	return out
+}
+
+// merged is the catalog without probing the apps: in progress first, then most recently marked.
+func (c *Catalog) merged() []Project {
 	c.mu.RLock()
 	cfg, users := c.cfg, c.users
 	c.mu.RUnlock()
@@ -203,8 +244,7 @@ func (c *Catalog) Projects() []Project {
 		}
 	}
 
-	c.probe(out)
-	slices.SortStableFunc(out, func(a, b Project) int {
+	slices.SortFunc(out, func(a, b Project) int {
 		ai, bi := a.StatusLabel() == "In progress", b.StatusLabel() == "In progress"
 		if ai != bi {
 			if ai {
@@ -212,16 +252,17 @@ func (c *Catalog) Projects() []Project {
 			}
 			return 1
 		}
-		return sortTime(b).Compare(sortTime(a))
+		// The key breaks ties: out comes from a map, in a different order every time.
+		return cmp.Or(sortTime(b).Compare(sortTime(a)), strings.Compare(a.Key, b.Key))
 	})
 	return out
 }
 
 func (c *Catalog) Project(key string) (Project, bool) {
-	for _, p := range c.Projects() {
-		if p.Key == key {
-			return p, true
-		}
+	ps := c.merged()
+	if i := slices.IndexFunc(ps, func(p Project) bool { return p.Key == key }); i >= 0 {
+		c.probe(ps[i : i+1])
+		return ps[i], true
 	}
 	return Project{}, false
 }

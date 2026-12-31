@@ -32,4 +32,5 @@ Pushing to `main` builds `ghcr.io/alborghi-42/portal:<sha>`; set that tag in
 
 ```bash
 FT_UID=… FT_SECRET=… go run .   # http://localhost:8080
+go test -race ./...
 ```

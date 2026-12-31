@@ -1,13 +1,13 @@
 {{define "title"}}{{.Title}}{{end}}
 {{define "content"}}
-{{if .Offline}}<p class="notice">{{.Title}} isn't running right now. Here's what it is; the code is on GitHub.</p>{{end}}
+{{if .Offline}}<p class="notice">{{.Title}} isn't running right now. Here's what it is{{if .Repo}}; the code is on GitHub{{end}}.</p>{{end}}
 <h1>{{.Title}}</h1>
 {{if .Description}}<p>{{.Description}}</p>{{end}}
 {{with .Stack}}<ul class="stack">{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
 <dl class="facts">
   <div><dt>Status</dt><dd>{{template "status" .Project}}</dd></div>
   {{with .MarkText}}<div><dt>Mark</dt><dd class="mark">{{.}}</dd></div>{{end}}
-  {{if .MarkedAt}}<div><dt>Completed</dt><dd>{{date .MarkedAt}}</dd></div>{{end}}
+  {{if and .MarkedAt (eq .Status "finished")}}<div><dt>Completed</dt><dd>{{date .MarkedAt}}</dd></div>{{end}}
   {{if not .StartedAt.IsZero}}<div><dt>Started</dt><dd>{{date (ptr .StartedAt)}}</dd></div>{{end}}
   {{if .HasApp}}<div><dt>App</dt><dd>{{if .Live}}<span class="badge live">live</span>{{else}}<span class="muted">offline</span>{{end}}</dd></div>{{end}}
 </dl>

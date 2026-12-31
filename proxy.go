@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"log"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"strconv"
+	"time"
 )
 
 type portKey struct{}
@@ -21,10 +24,15 @@ func newAppProxy(host string, down http.HandlerFunc) *httputil.ReverseProxy {
 	if host == "" {
 		return nil
 	}
+	// The default 30s dial would keep a visitor waiting for the offline page. No response
+	// timeout: an app may take long to start a stream.
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = (&net.Dialer{Timeout: 3 * time.Second, KeepAlive: 30 * time.Second}).DialContext
 	return &httputil.ReverseProxy{
+		Transport: transport,
 		Rewrite: func(r *httputil.ProxyRequest) {
 			port := r.In.Context().Value(portKey{}).(int)
-			r.SetURL(&url.URL{Scheme: "http", Host: host + ":" + strconv.Itoa(port)})
+			r.SetURL(&url.URL{Scheme: "http", Host: net.JoinHostPort(host, strconv.Itoa(port))})
 			r.Out.Host = r.In.Host
 			r.SetXForwarded()
 			// Cloudflare terminates TLS; Traefik only ever sees http.
@@ -39,6 +47,10 @@ func newAppProxy(host string, down http.HandlerFunc) *httputil.ReverseProxy {
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			if r.Context().Err() != nil {
+				return // the visitor left
+			}
+			log.Printf("proxy %q: %v", r.URL.Path, err)
 			down(w, r)
 		},
 	}
